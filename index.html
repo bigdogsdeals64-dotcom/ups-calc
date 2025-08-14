@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>UPS Phone Calculator</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+  :root{--bg:#0f172a;--card:#111827;--ink:#e5e7eb;--muted:#9ca3af;--accent:#22d3ee;--accent2:#38bdf8}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,Segoe UI,Roboto,Helvetica,Arial}
+  .wrap{max-width:980px;margin:0 auto;padding:16px}
+  h1{font-size:22px;margin:8px 0 16px;font-weight:700}
+  .grid{display:grid;grid-template-columns:1fr;gap:12px}
+  @media(min-width:820px){.grid{grid-template-columns:repeat(2,1fr)}}
+  .card{background:var(--card);border:1px solid #1f2937;border-radius:16px;padding:14px;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+  .card h2{font-size:18px;margin:4px 0 10px}
+  label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+  input[type="text"],input[type="number"],button.copy{width:100%;background:#0b1220;color:var(--ink);border:1px solid #1f2937;border-radius:10px;padding:10px 12px;font-size:16px;outline:none}
+  input::placeholder{color:#6b7280}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .out{margin-top:8px;padding:10px 12px;background:#0b1220;border:1px dashed #263244;border-radius:10px;font-variant-numeric:tabular-nums;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .pill{display:inline-block;padding:2px 8px;border-radius:999px;background:rgba(34,211,238,.15);border:1px solid rgba(34,211,238,.35);color:#7dd3fc;font-size:12px;margin-left:6px}
+  .muted{color:var(--muted)} .btn{background:var(--accent);color:#001016;border:0;border-radius:10px;padding:10px 12px;font-weight:700}
+  .small{font-size:12px} .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#0b1220;border:1px solid #1f2937;color:#c7e9ff;padding:10px 12px;border-radius:10px;box-shadow:0 6px 16px rgba(0,0,0,.35);opacity:0;transition:opacity .18s ease}
+  .toast.show{opacity:1} .install{margin:12px 0 4px;display:flex;gap:8px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>UPS Phone Calculator <span class="pill">rounds to 2 decimals</span></h1>
+    <div class="install">
+      <button id="installBtn" class="btn" style="display:none">Install App</button>
+      <span class="small muted">Tip: Add to Home Screen for 1‑tap access. Works offline.</span>
+    </div>
+
+    <div class="grid">
+
+      <section class="card" id="min2dec">
+        <h2>Minutes ➜ Decimal Hours / HH:MM</h2>
+        <div class="row">
+          <div><label>Minutes</label><input id="m_mins" type="number" inputmode="numeric" placeholder="e.g., 52" /></div>
+          <div><label>Result</label><div class="out"><span id="m_out">0.00 hr (00:00)</span><button class="copy" data-copy="m_out">Copy</button></div></div>
+        </div>
+      </section>
+
+      <section class="card" id="time2dec">
+        <h2>HH:MM ➜ Decimal Hours</h2>
+        <div class="row">
+          <div><label>Time (HH:MM)</label><input id="t_time" type="text" inputmode="numeric" placeholder="e.g., 3:30" /></div>
+          <div><label>Result</label><div class="out"><span id="t_out">0.00 hr</span><button class="copy" data-copy="t_out">Copy</button></div></div>
+        </div>
+      </section>
+
+      <section class="card" id="pph">
+        <h2>PPH (Pieces per Hour)</h2>
+        <div class="row">
+          <div><label>Volume (pieces)</label><input id="p_vol" type="number" inputmode="numeric" placeholder="e.g., 7400" /></div>
+          <div><label>Hours (decimal or HH:MM)</label><input id="p_hrs" type="text" inputmode="numeric" placeholder="e.g., 3.25 or 3:15" /></div>
+        </div>
+        <div class="out"><span id="p_out">PPH: 0.00</span><button class="copy" data-copy="p_out">Copy</button></div>
+        <div class="row" style="margin-top:8px">
+          <div><label>Target PPH</label><input id="p_tgt" type="number" inputmode="numeric" placeholder="e.g., 95" /></div>
+          <div><label>Hours Needed (for volume @ target)</label><div class="out"><span id="p_need">0.00 hr (00:00)</span><button class="copy" data-copy="p_need">Copy</button></div></div>
+        </div>
+      </section>
+
+      <section class="card" id="amtime">
+        <h2>AM Time (Routes × 0.17 hr)</h2>
+        <div class="row">
+          <div><label>Routes</label><input id="a_routes" type="number" inputmode="numeric" placeholder="e.g., 41" /></div>
+          <div><label>AM per Route (hr)</label><input id="a_rate" type="number" inputmode="decimal" step="0.01" value="0.17" /></div>
+        </div>
+        <div class="out"><span id="a_out">0.00 hr (00:00)</span><button class="copy" data-copy="a_out">Copy</button></div>
+      </section>
+
+      <section class="card" id="flow">
+        <h2>Required Flow</h2>
+        <div class="row">
+          <div><label>Volume (pieces)</label><input id="f_vol" type="number" inputmode="numeric" placeholder="e.g., 8000" /></div>
+          <div><label>Hours Available (decimal or HH:MM)</label><input id="f_hrs" type="text" inputmode="numeric" placeholder="e.g., 3.50 or 3:30" /></div>
+        </div>
+        <div class="out"><span id="f_out">PPH Needed: 0.00</span><button class="copy" data-copy="f_out">Copy</button></div>
+      </section>
+
+      <section class="card" id="staff">
+        <h2>Staffing Planner</h2>
+        <div class="row">
+          <div><label>Volume (pieces)</label><input id="s_vol" type="number" inputmode="numeric" placeholder="e.g., 8000" /></div>
+          <div><label>Target PPH (per person)</label><input id="s_tgt" type="number" inputmode="numeric" placeholder="e.g., 95" /></div>
+        </div>
+        <div class="row">
+          <div><label>Routes</label><input id="s_routes" type="number" inputmode="numeric" placeholder="e.g., 43" /></div>
+          <div><label>AM Time @ 0.17 hr/route</label><div class="out"><span id="s_am">0.00 hr (00:00)</span><button class="copy" data-copy="s_am">Copy</button></div></div>
+        </div>
+        <div class="row">
+          <div><label>People Working</label><input id="s_people" type="number" inputmode="numeric" placeholder="e.g., 23" /></div>
+          <div><label>Hours Needed @ target with given people</label><div class="out"><span id="s_need">0.00 hr (00:00)</span><button class="copy" data-copy="s_need">Copy</button></div></div>
+        </div>
+        <div class="row">
+          <div><label>Total Flow Needed to finish within AM time</label><div class="out"><span id="s_flow_total">PPH Needed: 0.00</span><button class="copy" data-copy="s_flow_total">Copy</button></div></div>
+          <div><label>Per‑Person Flow Needed</label><div class="out"><span id="s_flow_per">PPH/Person: 0.00</span><button class="copy" data-copy="s_flow_per">Copy</button></div></div>
+        </div>
+        <div class="out" style="margin-top:8px"><span id="s_overunder">Over/Under AM: 0.00 hr</span><button class="copy" data-copy="s_overunder">Copy</button></div>
+      </section>
+
+      <section class="card" id="endtime">
+        <h2>End Time</h2>
+        <div class="row">
+          <div><label>Start Time (HH:MM or HH:MM am/pm)</label><input id="e_start" type="text" inputmode="text" placeholder="e.g., 5:30 am" /></div>
+          <div><label>Hours (decimal or HH:MM)</label><input id="e_hrs" type="text" inputmode="numeric" placeholder="e.g., 3.25 or 3:15" /></div>
+        </div>
+        <div class="out"><span id="e_out">End: --:--</span><button class="copy" data-copy="e_out">Copy</button></div>
+      </section>
+
+    </div>
+    <div class="small muted">PWA‑ready: Install from the browser menu for offline use.</div>
+  </div>
+
+<div id="toast" class="toast" role="status" aria-live="polite">Copied</div>
+
+<script>
+if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }
+let deferredPrompt; const installBtn = document.getElementById('installBtn');
+window.addEventListener('beforeinstallprompt', (e)=>{ e.preventDefault(); deferredPrompt = e; installBtn.style.display='inline-block'; });
+installBtn?.addEventListener('click', async ()=>{ if(!deferredPrompt) return; deferredPrompt.prompt(); await deferredPrompt.userChoice; installBtn.style.display='none'; deferredPrompt=null; });
+
+const clamp = (n,min,max)=>Math.min(Math.max(n,min),max);
+const to2 = v => (Math.round((+v + Number.EPSILON)*100)/100).toFixed(2);
+const toast = (msg)=>{ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),900); };
+function copySpan(id){ const el=document.getElementById(id); if(!el) return; const txt=el.textContent.trim(); navigator.clipboard?.writeText(txt).then(()=>toast('Copied: '+txt)).catch(()=>toast('Copied')) }
+
+function hhmmToMinutes(str){ if(!str) return NaN; str = String(str).trim().toLowerCase(); if(/^\d+(\.\d+)?$/.test(str)) return Math.round(parseFloat(str)*60); const m = str.match(/^(\d{1,2}):(\d{1,2})\s*(am|pm)?$/i); if(!m) return NaN; let h = +m[1], min = clamp(+m[2],0,59); const ap = m[3]; if(ap){ if(ap==='pm' && h<12) h+=12; if(ap==='am' && h===12) h=0; } return h*60 + min; }
+function minutesToHHMM(min){ if(!isFinite(min)) return '--:--'; min=Math.round(min); let h=Math.floor(min/60), m=Math.abs(min%60); return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0'); }
+function minutesToDecimal(min){ return +(to2(min/60)); }
+function parseHoursInput(val){ if(!val) return NaN; val=String(val).trim(); if(/^\d+(\.\d+)?$/.test(val)) return parseFloat(val); const mins = hhmmToMinutes(val); if(isNaN(mins)) return NaN; return mins/60; }
+
+for (const btn of document.querySelectorAll('button.copy')) { btn.addEventListener('click', ()=> copySpan(btn.dataset.copy)); }
+
+const m_mins = document.getElementById('m_mins'); const m_out  = document.getElementById('m_out');
+m_mins.addEventListener('input', ()=>{ const mins = +m_mins.value || 0; const dec = minutesToDecimal(mins); m_out.textContent = `${to2(dec)} hr (${minutesToHHMM(mins)})`; });
+
+const t_time = document.getElementById('t_time'); const t_out  = document.getElementById('t_out');
+t_time.addEventListener('input', ()=>{ const mins = hhmmToMinutes(t_time.value); if(isNaN(mins)) { t_out.textContent = '0.00 hr'; return; } t_out.textContent = `${to2(minutesToDecimal(mins))} hr`; });
+
+const p_vol = document.getElementById('p_vol'); const p_hrs = document.getElementById('p_hrs'); const p_tgt = document.getElementById('p_tgt'); const p_out = document.getElementById('p_out'); const p_need= document.getElementById('p_need');
+function updatePPH(){ const vol = +p_vol.value || 0; const hrs = parseHoursInput(p_hrs.value); if(isNaN(hrs) || hrs<=0){ p_out.textContent = 'PPH: 0.00'; } else { p_out.textContent = `PPH: ${to2(vol/hrs)}`; } const tgt = +p_tgt.value; if(tgt>0 && vol>0){ const needHrs = vol / tgt; p_need.textContent = `${to2(needHrs)} hr (${minutesToHHMM(Math.round(needHrs*60))})`; } else { p_need.textContent = '0.00 hr (00:00)'; } }
+[p_vol,p_hrs,p_tgt].forEach(el=>el.addEventListener('input', updatePPH));
+
+const a_routes = document.getElementById('a_routes'); const a_rate   = document.getElementById('a_rate'); const a_out    = document.getElementById('a_out');
+function updateAM(){ const r = +a_routes.value || 0; const rate = +a_rate.value || 0.17; const hrs = r * rate; a_out.textContent = `${to2(hrs)} hr (${minutesToHHMM(Math.round(hrs*60))})`; }
+[a_routes,a_rate].forEach(el=>el.addEventListener('input', updateAM));
+
+const f_vol = document.getElementById('f_vol'); const f_hrs = document.getElementById('f_hrs'); const f_out = document.getElementById('f_out');
+function updateFlow(){ const vol = +f_vol.value || 0; const hrs = parseHoursInput(f_hrs.value); if(isNaN(hrs) || hrs<=0){ f_out.textContent = 'PPH Needed: 0.00'; return; } f_out.textContent = `PPH Needed: ${to2(vol/hrs)}`; }
+[f_vol,f_hrs].forEach(el=>el.addEventListener('input', updateFlow));
+
+const s_vol = document.getElementById('s_vol'); const s_tgt = document.getElementById('s_tgt'); const s_routes = document.getElementById('s_routes'); const s_people = document.getElementById('s_people'); const s_am = document.getElementById('s_am'); const s_need = document.getElementById('s_need'); const s_flow_total = document.getElementById('s_flow_total'); const s_flow_per = document.getElementById('s_flow_per'); const s_overunder = document.getElementById('s_overunder');
+function updateStaffPlanner(){ const vol = +s_vol.value || 0; const tgt = +s_tgt.value || 0; const routes = +s_routes.value || 0; const ppl = +s_people.value || 0; const amHr = routes * 0.17; s_am.textContent = `${to2(amHr)} hr (${minutesToHHMM(Math.round(amHr*60))})`; let needHr = 0; if (vol>0 && tgt>0 && ppl>0) needHr = vol / (tgt * ppl); s_need.textContent = `${to2(needHr)} hr (${minutesToHHMM(Math.round(needHr*60))})`; let totalPPH = 0, perPPH = 0; if (amHr>0) { totalPPH = vol / amHr; if (ppl>0) perPPH = totalPPH / ppl; } s_flow_total.textContent = `PPH Needed: ${to2(totalPPH)}`; s_flow_per.textContent = `PPH/Person: ${to2(perPPH)}`; if (amHr>0 && needHr>0) { const diff = amHr - needHr; s_overunder.textContent = `Over/Under AM: ${to2(diff)} hr`; } else { s_overunder.textContent = `Over/Under AM: 0.00 hr`; } }
+[s_vol,s_tgt,s_routes,s_people].forEach(el=>el.addEventListener('input', updateStaffPlanner));
+
+const e_start = document.getElementById('e_start'); const e_hrs   = document.getElementById('e_hrs'); const e_out   = document.getElementById('e_out');
+function updateEnd(){ const startMin = hhmmToMinutes(e_start.value); const hrs = parseHoursInput(e_hrs.value); if(isNaN(startMin) || isNaN(hrs)) { e_out.textContent = 'End: --:--'; return; } const totalMin = startMin + Math.round(hrs*60); const end = minutesToHHMM(totalMin); e_out.textContent = `End: ${end}`; }
+[e_start,e_hrs].forEach(el=>el.addEventListener('input', updateEnd));
+
+// defaults
+p_vol.value = 7400; p_hrs.value = '3:30'; p_tgt.value = 95; updatePPH();
+a_routes.value = 41; a_rate.value = 0.17; updateAM();
+f_vol.value = 8000; f_hrs.value = '3.50'; updateFlow();
+document.getElementById('s_vol').value = 8000; document.getElementById('s_tgt').value = 95; document.getElementById('s_routes').value = 43; document.getElementById('s_people').value = 23; updateStaffPlanner();
+</script>
+</body>
+</html>
