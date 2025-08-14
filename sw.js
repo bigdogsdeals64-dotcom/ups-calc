@@ -1,4 +1,4 @@
-const CACHE='ups-calc-v1';
+const CACHE='ups-calc-v3';
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./','./index.html','./manifest.webmanifest'])));self.skipWaiting();});
 self.addEventListener('activate',e=>self.clients.claim());
 self.addEventListener('fetch',e=>{e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(res=>{const cp=res.clone();caches.open(CACHE).then(c=>c.put(e.request,cp));return res;})).catch(()=>caches.match('./index.html')))});

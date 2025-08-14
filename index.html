@@ -71,7 +71,7 @@
         <h2>AM Time (Routes × 0.17 hr)</h2>
         <div class="row">
           <div><label>Routes</label><input id="a_routes" type="number" inputmode="numeric" placeholder="e.g., 41" /></div>
-          <div><label>AM per Route (hr)</label><input id="a_rate" type="number" inputmode="decimal" step="0.01" value="0.17" /></div>
+          <div><label>AM per Route (hr)</label><input id="a_rate" type="number" inputmode="decimal" step="0.01" value="0.17" placeholder="e.g., 0.17" /></div>
         </div>
         <div class="out"><span id="a_out">0.00 hr (00:00)</span><button class="copy" data-copy="a_out">Copy</button></div>
       </section>
@@ -100,7 +100,7 @@
           <div><label>Hours Needed @ target with given people</label><div class="out"><span id="s_need">0.00 hr (00:00)</span><button class="copy" data-copy="s_need">Copy</button></div></div>
         </div>
         <div class="row">
-          <div><label>Total Flow Needed to finish within AM time</label><div class="out"><span id="s_flow_total">PPH Needed: 0.00</span><button class="copy" data-copy="s_flow_total">Copy</button></div></div>
+          <div><label>Total Flow Needed <strong>(for Hours Needed)</strong></label><div class="out"><span id="s_flow_total">PPH Needed: 0.00</span><button class="copy" data-copy="s_flow_total">Copy</button></div></div>
           <div><label>Per‑Person Flow Needed</label><div class="out"><span id="s_flow_per">PPH/Person: 0.00</span><button class="copy" data-copy="s_flow_per">Copy</button></div></div>
         </div>
         <div class="out" style="margin-top:8px"><span id="s_overunder">Over/Under AM: 0.00 hr</span><button class="copy" data-copy="s_overunder">Copy</button></div>
@@ -158,18 +158,44 @@ function updateFlow(){ const vol = +f_vol.value || 0; const hrs = parseHoursInpu
 [f_vol,f_hrs].forEach(el=>el.addEventListener('input', updateFlow));
 
 const s_vol = document.getElementById('s_vol'); const s_tgt = document.getElementById('s_tgt'); const s_routes = document.getElementById('s_routes'); const s_people = document.getElementById('s_people'); const s_am = document.getElementById('s_am'); const s_need = document.getElementById('s_need'); const s_flow_total = document.getElementById('s_flow_total'); const s_flow_per = document.getElementById('s_flow_per'); const s_overunder = document.getElementById('s_overunder');
-function updateStaffPlanner(){ const vol = +s_vol.value || 0; const tgt = +s_tgt.value || 0; const routes = +s_routes.value || 0; const ppl = +s_people.value || 0; const amHr = routes * 0.17; s_am.textContent = `${to2(amHr)} hr (${minutesToHHMM(Math.round(amHr*60))})`; let needHr = 0; if (vol>0 && tgt>0 && ppl>0) needHr = vol / (tgt * ppl); s_need.textContent = `${to2(needHr)} hr (${minutesToHHMM(Math.round(needHr*60))})`; let totalPPH = 0, perPPH = 0; if (amHr>0) { totalPPH = vol / amHr; if (ppl>0) perPPH = totalPPH / ppl; } s_flow_total.textContent = `PPH Needed: ${to2(totalPPH)}`; s_flow_per.textContent = `PPH/Person: ${to2(perPPH)}`; if (amHr>0 && needHr>0) { const diff = amHr - needHr; s_overunder.textContent = `Over/Under AM: ${to2(diff)} hr`; } else { s_overunder.textContent = `Over/Under AM: 0.00 hr`; } }
+function updateStaffPlanner(){ 
+  const vol = +s_vol.value || 0; 
+  const tgt = +s_tgt.value || 0; 
+  const routes = +s_routes.value || 0; 
+  const ppl = +s_people.value || 0; 
+  const amHr = routes * 0.17; 
+  s_am.textContent = `${to2(amHr)} hr (${minutesToHHMM(Math.round(amHr*60))})`; 
+
+  let needHr = 0; 
+  if (vol>0 && tgt>0 && ppl>0) needHr = vol / (tgt * ppl); 
+  s_need.textContent = `${to2(needHr)} hr (${minutesToHHMM(Math.round(needHr*60))})`; 
+
+  let totalPPH = 0, perPPH = 0; 
+  const planHr = needHr; 
+  if (planHr > 0) { 
+    totalPPH = vol / planHr; 
+    perPPH   = (ppl > 0) ? totalPPH / ppl : 0; 
+  } 
+  s_flow_total.textContent = `PPH Needed: ${to2(totalPPH)}`; 
+  s_flow_per.textContent   = `PPH/Person: ${to2(perPPH)}`; 
+
+  if (amHr>0 && needHr>0) { 
+    const diff = amHr - needHr; 
+    s_overunder.textContent = `Over/Under AM: ${to2(diff)} hr`; 
+  } else { 
+    s_overunder.textContent = `Over/Under AM: 0.00 hr`; 
+  } 
+}
 [s_vol,s_tgt,s_routes,s_people].forEach(el=>el.addEventListener('input', updateStaffPlanner));
 
 const e_start = document.getElementById('e_start'); const e_hrs   = document.getElementById('e_hrs'); const e_out   = document.getElementById('e_out');
 function updateEnd(){ const startMin = hhmmToMinutes(e_start.value); const hrs = parseHoursInput(e_hrs.value); if(isNaN(startMin) || isNaN(hrs)) { e_out.textContent = 'End: --:--'; return; } const totalMin = startMin + Math.round(hrs*60); const end = minutesToHHMM(totalMin); e_out.textContent = `End: ${end}`; }
 [e_start,e_hrs].forEach(el=>el.addEventListener('input', updateEnd));
 
-// defaults
-p_vol.value = 7400; p_hrs.value = '3:30'; p_tgt.value = 95; updatePPH();
-a_routes.value = 41; a_rate.value = 0.17; updateAM();
-f_vol.value = 8000; f_hrs.value = '3.50'; updateFlow();
-document.getElementById('s_vol').value = 8000; document.getElementById('s_tgt').value = 95; document.getElementById('s_routes').value = 43; document.getElementById('s_people').value = 23; updateStaffPlanner();
+document.getElementById('p_vol').value = 7400; document.getElementById('p_hrs').value = '3:30'; document.getElementById('p_tgt').value = 95; updatePPH();
+document.getElementById('a_routes').value = 41; document.getElementById('a_rate').value = 0.17; updateAM();
+document.getElementById('f_vol').value = 8000; document.getElementById('f_hrs').value = '3.50'; updateFlow();
+document.getElementById('s_vol').value = 7000; document.getElementById('s_tgt').value = 95; document.getElementById('s_routes').value = 39; document.getElementById('s_people').value = 23; updateStaffPlanner();
 </script>
 </body>
 </html>
